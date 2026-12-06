@@ -1225,6 +1225,14 @@
         const { academies, ...meta } = body;
         state.data = { status: body.status, academies, meta, error: null };
         loadedKey = key;
+        // 지역 목록에 중심 좌표가 아직 없어 기준점을 못 정했으면, 서버가 함께 보낸 그 지역 좌표로 정한다
+        if (state.centerPending && body.center && body.region?.sigun === state.region.sigun && body.region?.atpt === state.region.atpt) {
+          state.center = { lat: body.center.lat, lng: body.center.lng };
+          state.centerPending = false;
+          state.regionLabel = `${areaLabel()} · ${state.centerLabel}`;
+          updateSearchCurrent();
+          drawRadius(true);
+        }
       }
     } catch (err) {
       if (err.name === "AbortError") return; // 다른 지역을 열어 이전 요청을 취소한 경우
@@ -1353,9 +1361,12 @@
     state.region = { atpt: region.atpt, sigun: region.sigun };
     state.selectedId = null;
     infoWindow?.close();
+    state.centerPending = !c; // 좌표가 아직 없으면 학원 데이터와 함께 받는다 (서버리스 첫 방문 등)
     if (c) {
       state.center = { lat: c.lat, lng: c.lng };
       state.centerLabel = centerLabel ?? (c.approx ? `${areaLabel()} (시도 중심)` : `${region.sigun} 중심`);
+    } else {
+      state.centerLabel = `${region.sigun} 중심`; // 이전 지역의 '○○동 기준'이 남지 않게
     }
     state.regionLabel = `${areaLabel()} · ${state.centerLabel}`;
     updateSearchCurrent();

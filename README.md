@@ -33,6 +33,16 @@ npm test                  # 테스트 (외부 API를 부르지 않음)
   - `GEOCODE_ENABLED=false`이면 만들지 않아요(지역을 골라도 지도가 그 지역으로 이동하지 않을 수 있어요).
 - `data/regions.json`(시군구 목록, 좌표 없음)·`data/dongs.json`(전국 동 목록)은 NEIS 자료만으로 만든 파일이라 저장소에 들어 있어요. 다시 만들려면 `npm run build:regions`, `npm run build:dongs` (NEIS 키 필요, NAVER 호출 없음).
 
+## Vercel에 배포할 때
+1. **환경변수 입력**: Vercel 프로젝트 → Settings → Environment Variables에 `.env`와 같은 이름으로 값을 넣어요. `.env` 파일은 저장소에 없어서 자동으로 올라가지 않아요.
+   - 최소: `NEIS_API_KEY`, `NAVER_MAPS_CLIENT_ID`, `NAVER_MAPS_CLIENT_SECRET` / 선택: `GYEONGGI_DATA_DREAM_API_KEY`, `OPENAI_API_KEY`, `OPENAI_MODEL`
+   - 넣은 뒤에는 **Redeploy**해야 적용돼요.
+2. **NAVER Maps 도메인 등록**: NAVER Cloud 콘솔 → Maps 애플리케이션 → **Web 서비스 URL**에 배포 주소(예: `https://○○.vercel.app`)를 추가해요.
+3. **저장 파일**: Vercel 서버는 프로젝트 폴더에 쓸 수 없어서, 실행 중 캐시·사용 기록은 `/tmp/hakwon-bee`에 저장돼요. 서버가 새로 켜지면 비워질 수 있어요.
+   - 그래서 Vercel에서는 시군구 좌표를 한꺼번에 만들지 않고 **사용자가 연 지역만** 만들어요(1~2건).
+   - 학원 주소 좌표도 서버가 새로 켜지면 다시 부를 수 있어, Vercel에서는 지오코딩 하루 상한 기본값이 **500건**이에요(`GEOCODE_DAILY_LIMIT`로 조정, 서버 인스턴스마다 따로 셈). NAVER Cloud 콘솔에서 사용량 알림을 켜 두세요.
+   - AI 플랜 사용 횟수 제한도 인스턴스마다 따로 세져요. 공개 서비스라면 `PLAN_GLOBAL_PER_DAY`를 낮게 잡으세요.
+
 ## 필요한 API 키
 | 키 (.env) | 필수 | 발급처 | 용도 |
 |---|---|---|---|

@@ -60,18 +60,23 @@ const SIGUN_RE = /^[가-힣0-9()·\s]{1,20}$/; // 시군구명 형식 (NEIS 실�
 // - 전국 일괄 변환은 하지 않는다. 하루 호출 상한: GEOCODE_DAILY_LIMIT (기본 5,000건), 끄기: GEOCODE_ENABLED=false
 // - NAVER_MAPS_CLIENT_SECRET은 요청 헤더에만 쓰이고 응답·로그에 나가지 않는다.
 const GEOCODE_ENABLED = process.env.GEOCODE_ENABLED !== "false";
+// 실행 중 만들어지는 파일(지오코딩 캐시·시군구 좌표·AI 플랜 사용 기록)을 쓰는 폴더.
+// 서버리스(Vercel)는 프로젝트 폴더가 읽기 전용이라 /tmp 를 쓴다 (인스턴스가 바뀌면 비워짐). DATA_DIR 로 직접 지정 가능
+const SERVERLESS = Boolean(process.env.VERCEL);
+const RUNTIME_DIR = process.env.DATA_DIR || (SERVERLESS ? "/tmp/hakwon-bee" : path.join(__dirname, "data"));
 const geocoder = createGeocoder({
   clientId: GEOCODE_ENABLED ? process.env.NAVER_MAPS_CLIENT_ID : "",
   clientSecret: GEOCODE_ENABLED ? process.env.NAVER_MAPS_CLIENT_SECRET : "",
-  cachePath: path.join(__dirname, "data", "geocode-cache.json"),
-  dailyLimit: Number(process.env.GEOCODE_DAILY_LIMIT) > 0 ? Number(process.env.GEOCODE_DAILY_LIMIT) : 5000,
+  cachePath: path.join(RUNTIME_DIR, "geocode-cache.json"),
+  // 하루 호출 상한. 서버리스는 캐시가 오래가지 않아 같은 주소를 다시 부를 수 있으므로 기본값을 낮게 둔다
+  dailyLimit: Number(process.env.GEOCODE_DAILY_LIMIT) > 0 ? Number(process.env.GEOCODE_DAILY_LIMIT) : SERVERLESS ? 500 : 5000,
 });
 const geoJobs = createGeocodeJobs(geocoder);
 
 // ── 시도·시군구 중심 좌표 (지도 이동용) ──
 // data/regions.json 에는 좌표가 없다. 첫 실행 때 빠진 좌표만 서버 지오코더로 만들어 data/region-centers.json 에 저장(.gitignore 대상)
 const regionCenters = createRegionCenters({
-  filePath: path.join(__dirname, "data", "region-centers.json"),
+  filePath: path.join(RUNTIME_DIR, "region-centers.json"),
   geocodePlace: (q) => geocoder.geocodePlace(q),
 });
 
@@ -141,7 +146,11 @@ app.get("/api/academies", async (req, res) => {
   }
   const region = { atpt, sigun };
   try {
-    const r = await loadRegion(region, { ggKey: PUBLIC_API_KEYS.gyeonggi, neisKey: PUBLIC_API_KEYS.neis });
+    // 학원 데이터와 함께, 이 지역 중심 좌표가 아직 없으면 그 지역 하나만 만든다(1~2건, 이후 캐시)
+    const [r, center] = await Promise.all([
+      loadRegion(region, { ggKey: PUBLIC_API_KEYS.gyeonggi, neisKey: PUBLIC_API_KEYS.neis }),
+      regionCenters.ensureOne(REGION_CATALOG, atpt, sigun, { enabled: geocoder.enabled }).catch(() => null),
+    ]);
     const regionKey = `${atpt}:${sigun}`;
     const academies = applyGeocode(r.academies);
     // 아직 좌표가 없는 학원 주소만 백그라운드 변환 (이미 진행 중이면 새로 시작하지 않음)
@@ -150,6 +159,7 @@ app.get("/api/academies", async (req, res) => {
     res.json({
       status: r.academies.length ? "ok" : "no_data",
       region: { atpt, sigun, inCatalog: catalogHas(atpt, sigun) },
+      center: center ?? undefined, // 시군구 중심 좌표 (지역 목록에 좌표가 아직 없을 때 화면이 기준점으로 씀)
       fetchedAt: new Date(r.fetchedAt).toISOString(), // 서버가 공공 API를 조회한 시각
       stale: r.stale,
       staleReason: r.stale ? r.staleReason : undefined,
@@ -215,7 +225,7 @@ app.get("/api/geocode/status", (req, res) => {
 // ── AI 수강 플랜 (lib/planRoute.js) — 비용 보호: 횟수 제한·같은 요청 캐시·입력 검사·응답 검증 ──
 const envInt = (v, d) => (Number.isInteger(Number(v)) && Number(v) > 0 ? Number(v) : d);
 const planLimiter = createPlanLimiter({
-  filePath: path.join(__dirname, "data", "plan-usage.json"),
+  filePath: path.join(RUNTIME_DIR, "plan-usage.json"),
   perMin: envInt(process.env.PLAN_PER_MIN, 2),
   perDay: envInt(process.env.PLAN_PER_DAY, 10),
   globalPerDay: envInt(process.env.PLAN_GLOBAL_PER_DAY, 200),
@@ -244,7 +254,10 @@ app.listen(PORT, () => {
   // 시도·시군구 중심 좌표: 없는 것만 한 번 만든다 (지오코딩이 꺼져 있으면 부르지 않음 — 실패로 기록되지 않게)
   if (REGION_CATALOG) {
     const miss = regionCenters.missing(REGION_CATALOG);
-    if (miss.length && geocoder.enabled) {
+    if (miss.length && SERVERLESS) {
+      // 서버리스는 켜질 때마다 저장 파일이 비워질 수 있어, 전국을 한꺼번에 만들지 않고 사용자가 고른 지역만 만든다
+      console.log(`시군구 중심 좌표 ${miss.length}곳 없음 — 서버리스 환경이라 일괄 생성하지 않고, 지역을 열 때 그 지역만 만들어요`);
+    } else if (miss.length && geocoder.enabled) {
       const maxCalls = miss.reduce((n, q) => n + q.queries.length, 0);
       console.log(`시군구 중심 좌표 ${miss.length}곳 준비 중 — NAVER Geocoding 약 ${miss.length}건(찾지 못한 곳은 한 번 더, 최대 ${maxCalls}건), 처음 한 번만`);
       regionCenters.ensure(REGION_CATALOG).then((r) => console.log(`시군구 중심 좌표 완료: 성공 ${r.ok} · 실패 ${r.fail} · 호출 ${r.calls}건${r.stopped ? ` · 중단: ${r.stopped}` : ""}`));
