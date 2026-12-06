@@ -1,0 +1,1395 @@
+{
+ "generatedAt": "2026-11-28T10:36:09.295Z",
+ "source": "NEIS 학원교습소정보(acaInsTiInfo) ADMST_ZONE_NM 실측값",
+ "totalRows": 138427,
+ "offices": [
+  {
+   "code": "B10",
+   "name": "서울",
+   "fullName": "서울특별시",
+   "total": 25491,
+   "received": 25491,
+   "complete": true,
+   "unassigned": 38,
+   "regions": [
+    {
+     "sigun": "강남구",
+     "total": 3439,
+     "edu": 2401
+    },
+    {
+     "sigun": "강동구",
+     "total": 1421,
+     "edu": 938
+    },
+    {
+     "sigun": "강북구",
+     "total": 374,
+     "edu": 231
+    },
+    {
+     "sigun": "강서구",
+     "total": 1379,
+     "edu": 891
+    },
+    {
+     "sigun": "관악구",
+     "total": 731,
+     "edu": 407
+    },
+    {
+     "sigun": "광진구",
+     "total": 722,
+     "edu": 439
+    },
+    {
+     "sigun": "구로구",
+     "total": 784,
+     "edu": 475
+    },
+    {
+     "sigun": "금천구",
+     "total": 356,
+     "edu": 204
+    },
+    {
+     "sigun": "노원구",
+     "total": 1412,
+     "edu": 957
+    },
+    {
+     "sigun": "도봉구",
+     "total": 599,
+     "edu": 403
+    },
+    {
+     "sigun": "동대문구",
+     "total": 735,
+     "edu": 462
+    },
+    {
+     "sigun": "동작구",
+     "total": 927,
+     "edu": 598
+    },
+    {
+     "sigun": "마포구",
+     "total": 1150,
+     "edu": 614
+    },
+    {
+     "sigun": "서대문구",
+     "total": 740,
+     "edu": 473
+    },
+    {
+     "sigun": "서초구",
+     "total": 1850,
+     "edu": 1170
+    },
+    {
+     "sigun": "성동구",
+     "total": 584,
+     "edu": 321
+    },
+    {
+     "sigun": "성북구",
+     "total": 989,
+     "edu": 645
+    },
+    {
+     "sigun": "송파구",
+     "total": 1981,
+     "edu": 1214
+    },
+    {
+     "sigun": "양천구",
+     "total": 2112,
+     "edu": 1543
+    },
+    {
+     "sigun": "영등포구",
+     "total": 864,
+     "edu": 482
+    },
+    {
+     "sigun": "용산구",
+     "total": 241,
+     "edu": 140
+    },
+    {
+     "sigun": "은평구",
+     "total": 1066,
+     "edu": 701
+    },
+    {
+     "sigun": "종로구",
+     "total": 278,
+     "edu": 153
+    },
+    {
+     "sigun": "중구",
+     "total": 158,
+     "edu": 83
+    },
+    {
+     "sigun": "중랑구",
+     "total": 561,
+     "edu": 347
+    }
+   ]
+  },
+  {
+   "code": "C10",
+   "name": "부산",
+   "fullName": "부산광역시",
+   "total": 9067,
+   "received": 9067,
+   "complete": true,
+   "unassigned": 21,
+   "regions": [
+    {
+     "sigun": "강서구",
+     "total": 662,
+     "edu": 446
+    },
+    {
+     "sigun": "금정구",
+     "total": 592,
+     "edu": 385
+    },
+    {
+     "sigun": "기장군",
+     "total": 584,
+     "edu": 417
+    },
+    {
+     "sigun": "남구",
+     "total": 639,
+     "edu": 412
+    },
+    {
+     "sigun": "동구",
+     "total": 108,
+     "edu": 69
+    },
+    {
+     "sigun": "동래구",
+     "total": 1162,
+     "edu": 814
+    },
+    {
+     "sigun": "부산진구",
+     "total": 900,
+     "edu": 545
+    },
+    {
+     "sigun": "북구",
+     "total": 635,
+     "edu": 439
+    },
+    {
+     "sigun": "사상구",
+     "total": 268,
+     "edu": 176
+    },
+    {
+     "sigun": "사하구",
+     "total": 658,
+     "edu": 461
+    },
+    {
+     "sigun": "서구",
+     "total": 222,
+     "edu": 150
+    },
+    {
+     "sigun": "수영구",
+     "total": 499,
+     "edu": 327
+    },
+    {
+     "sigun": "연제구",
+     "total": 555,
+     "edu": 368
+    },
+    {
+     "sigun": "영도구",
+     "total": 126,
+     "edu": 81
+    },
+    {
+     "sigun": "중구",
+     "total": 47,
+     "edu": 15
+    },
+    {
+     "sigun": "해운대구",
+     "total": 1389,
+     "edu": 999
+    }
+   ]
+  },
+  {
+   "code": "D10",
+   "name": "대구",
+   "fullName": "대구광역시",
+   "total": 8002,
+   "received": 8002,
+   "complete": true,
+   "unassigned": 12,
+   "regions": [
+    {
+     "sigun": "군위군",
+     "total": 14,
+     "edu": 7
+    },
+    {
+     "sigun": "남구",
+     "total": 259,
+     "edu": 144
+    },
+    {
+     "sigun": "달서구",
+     "total": 1721,
+     "edu": 1203
+    },
+    {
+     "sigun": "달성군",
+     "total": 755,
+     "edu": 554
+    },
+    {
+     "sigun": "동구",
+     "total": 870,
+     "edu": 570
+    },
+    {
+     "sigun": "북구",
+     "total": 1163,
+     "edu": 818
+    },
+    {
+     "sigun": "서구",
+     "total": 248,
+     "edu": 155
+    },
+    {
+     "sigun": "수성구",
+     "total": 2512,
+     "edu": 1853
+    },
+    {
+     "sigun": "중구",
+     "total": 448,
+     "edu": 222
+    }
+   ]
+  },
+  {
+   "code": "E10",
+   "name": "인천",
+   "fullName": "인천광역시",
+   "total": 6927,
+   "received": 6927,
+   "complete": true,
+   "unassigned": 2,
+   "regions": [
+    {
+     "sigun": "강화군",
+     "total": 71,
+     "edu": 47
+    },
+    {
+     "sigun": "검단구",
+     "total": 763,
+     "edu": 529
+    },
+    {
+     "sigun": "계양구",
+     "total": 480,
+     "edu": 312
+    },
+    {
+     "sigun": "남동구",
+     "total": 1110,
+     "edu": 710
+    },
+    {
+     "sigun": "동구",
+     "total": 60,
+     "edu": 37
+    },
+    {
+     "sigun": "미추홀구",
+     "total": 638,
+     "edu": 416
+    },
+    {
+     "sigun": "부평구",
+     "total": 937,
+     "edu": 594
+    },
+    {
+     "sigun": "서구",
+     "total": 1,
+     "edu": 1
+    },
+    {
+     "sigun": "서해구",
+     "total": 1065,
+     "edu": 750
+    },
+    {
+     "sigun": "연수구",
+     "total": 1422,
+     "edu": 986
+    },
+    {
+     "sigun": "영종구",
+     "total": 27,
+     "edu": 23
+    },
+    {
+     "sigun": "옹진군",
+     "total": 4,
+     "edu": 2
+    },
+    {
+     "sigun": "제물포구",
+     "total": 6,
+     "edu": 4
+    },
+    {
+     "sigun": "중구",
+     "total": 341,
+     "edu": 239
+    }
+   ]
+  },
+  {
+   "code": "F10",
+   "name": "광주",
+   "fullName": "광주광역시",
+   "total": 4817,
+   "received": 4817,
+   "complete": true,
+   "unassigned": 8,
+   "regions": [
+    {
+     "sigun": "광산구",
+     "total": 1266,
+     "edu": 897
+    },
+    {
+     "sigun": "남구",
+     "total": 915,
+     "edu": 647
+    },
+    {
+     "sigun": "동구",
+     "total": 403,
+     "edu": 213
+    },
+    {
+     "sigun": "북구",
+     "total": 1323,
+     "edu": 862
+    },
+    {
+     "sigun": "서구",
+     "total": 902,
+     "edu": 608
+    }
+   ]
+  },
+  {
+   "code": "G10",
+   "name": "대전",
+   "fullName": "대전광역시",
+   "total": 3849,
+   "received": 3849,
+   "complete": true,
+   "unassigned": 0,
+   "regions": [
+    {
+     "sigun": "대덕구",
+     "total": 297,
+     "edu": 195
+    },
+    {
+     "sigun": "동구",
+     "total": 360,
+     "edu": 199
+    },
+    {
+     "sigun": "서구",
+     "total": 1509,
+     "edu": 969
+    },
+    {
+     "sigun": "유성구",
+     "total": 1197,
+     "edu": 731
+    },
+    {
+     "sigun": "중구",
+     "total": 486,
+     "edu": 268
+    }
+   ]
+  },
+  {
+   "code": "H10",
+   "name": "울산",
+   "fullName": "울산광역시",
+   "total": 3699,
+   "received": 3699,
+   "complete": true,
+   "unassigned": 0,
+   "regions": [
+    {
+     "sigun": "남구",
+     "total": 1377,
+     "edu": 927
+    },
+    {
+     "sigun": "동구",
+     "total": 385,
+     "edu": 271
+    },
+    {
+     "sigun": "북구",
+     "total": 746,
+     "edu": 537
+    },
+    {
+     "sigun": "울주군",
+     "total": 599,
+     "edu": 421
+    },
+    {
+     "sigun": "중구",
+     "total": 592,
+     "edu": 379
+    }
+   ]
+  },
+  {
+   "code": "I10",
+   "name": "세종",
+   "fullName": "세종특별자치시",
+   "total": 1757,
+   "received": 1757,
+   "complete": true,
+   "unassigned": 0,
+   "regions": [
+    {
+     "sigun": "세종특별자치시",
+     "total": 1757,
+     "edu": 1196
+    }
+   ]
+  },
+  {
+   "code": "J10",
+   "name": "경기",
+   "fullName": "경기도",
+   "total": 39218,
+   "received": 39218,
+   "complete": true,
+   "unassigned": 8,
+   "regions": [
+    {
+     "sigun": "가평군",
+     "total": 80,
+     "edu": 47
+    },
+    {
+     "sigun": "고양시",
+     "total": 3399,
+     "edu": 2274
+    },
+    {
+     "sigun": "과천시",
+     "total": 310,
+     "edu": 224
+    },
+    {
+     "sigun": "광명시",
+     "total": 894,
+     "edu": 616
+    },
+    {
+     "sigun": "광주시",
+     "total": 815,
+     "edu": 545
+    },
+    {
+     "sigun": "구리시",
+     "total": 578,
+     "edu": 393
+    },
+    {
+     "sigun": "군포시",
+     "total": 676,
+     "edu": 445
+    },
+    {
+     "sigun": "김포시",
+     "total": 1768,
+     "edu": 1212
+    },
+    {
+     "sigun": "남양주시",
+     "total": 2045,
+     "edu": 1414
+    },
+    {
+     "sigun": "동두천시",
+     "total": 116,
+     "edu": 65
+    },
+    {
+     "sigun": "부천시",
+     "total": 2074,
+     "edu": 1289
+    },
+    {
+     "sigun": "성남시",
+     "total": 3296,
+     "edu": 2130
+    },
+    {
+     "sigun": "수원시",
+     "total": 3707,
+     "edu": 2357
+    },
+    {
+     "sigun": "시흥시",
+     "total": 1462,
+     "edu": 990
+    },
+    {
+     "sigun": "안산시",
+     "total": 1199,
+     "edu": 775
+    },
+    {
+     "sigun": "안성시",
+     "total": 349,
+     "edu": 228
+    },
+    {
+     "sigun": "안양시",
+     "total": 1840,
+     "edu": 1217
+    },
+    {
+     "sigun": "양주시",
+     "total": 607,
+     "edu": 396
+    },
+    {
+     "sigun": "양평군",
+     "total": 234,
+     "edu": 163
+    },
+    {
+     "sigun": "여주시",
+     "total": 161,
+     "edu": 113
+    },
+    {
+     "sigun": "연천군",
+     "total": 36,
+     "edu": 26
+    },
+    {
+     "sigun": "오산시",
+     "total": 575,
+     "edu": 378
+    },
+    {
+     "sigun": "용인시",
+     "total": 3416,
+     "edu": 2246
+    },
+    {
+     "sigun": "의왕시",
+     "total": 353,
+     "edu": 221
+    },
+    {
+     "sigun": "의정부시",
+     "total": 1149,
+     "edu": 746
+    },
+    {
+     "sigun": "이천시",
+     "total": 578,
+     "edu": 398
+    },
+    {
+     "sigun": "파주시",
+     "total": 1348,
+     "edu": 912
+    },
+    {
+     "sigun": "평택시",
+     "total": 1390,
+     "edu": 875
+    },
+    {
+     "sigun": "포천시",
+     "total": 147,
+     "edu": 86
+    },
+    {
+     "sigun": "하남시",
+     "total": 1056,
+     "edu": 714
+    },
+    {
+     "sigun": "화성시",
+     "total": 3552,
+     "edu": 2453
+    }
+   ]
+  },
+  {
+   "code": "K10",
+   "name": "강원",
+   "fullName": "강원특별자치도",
+   "total": 3192,
+   "received": 3192,
+   "complete": true,
+   "unassigned": 3,
+   "regions": [
+    {
+     "sigun": "강릉시",
+     "total": 576,
+     "edu": 386
+    },
+    {
+     "sigun": "고성군",
+     "total": 17,
+     "edu": 8
+    },
+    {
+     "sigun": "동해시",
+     "total": 174,
+     "edu": 106
+    },
+    {
+     "sigun": "삼척시",
+     "total": 79,
+     "edu": 44
+    },
+    {
+     "sigun": "속초시",
+     "total": 161,
+     "edu": 99
+    },
+    {
+     "sigun": "양구군",
+     "total": 28,
+     "edu": 15
+    },
+    {
+     "sigun": "양양군",
+     "total": 31,
+     "edu": 22
+    },
+    {
+     "sigun": "영월군",
+     "total": 47,
+     "edu": 29
+    },
+    {
+     "sigun": "원주시",
+     "total": 1030,
+     "edu": 636
+    },
+    {
+     "sigun": "인제군",
+     "total": 36,
+     "edu": 21
+    },
+    {
+     "sigun": "정선군",
+     "total": 27,
+     "edu": 12
+    },
+    {
+     "sigun": "철원군",
+     "total": 60,
+     "edu": 40
+    },
+    {
+     "sigun": "춘천시",
+     "total": 702,
+     "edu": 450
+    },
+    {
+     "sigun": "태백시",
+     "total": 43,
+     "edu": 23
+    },
+    {
+     "sigun": "평창군",
+     "total": 31,
+     "edu": 23
+    },
+    {
+     "sigun": "홍천군",
+     "total": 79,
+     "edu": 45
+    },
+    {
+     "sigun": "화천군",
+     "total": 24,
+     "edu": 19
+    },
+    {
+     "sigun": "횡성군",
+     "total": 44,
+     "edu": 32
+    }
+   ]
+  },
+  {
+   "code": "M10",
+   "name": "충북",
+   "fullName": "충청북도",
+   "total": 3474,
+   "received": 3474,
+   "complete": true,
+   "unassigned": 2,
+   "regions": [
+    {
+     "sigun": "괴산군",
+     "total": 18,
+     "edu": 13
+    },
+    {
+     "sigun": "단양군",
+     "total": 19,
+     "edu": 10
+    },
+    {
+     "sigun": "보은군",
+     "total": 26,
+     "edu": 17
+    },
+    {
+     "sigun": "상당구",
+     "total": 542,
+     "edu": 326
+    },
+    {
+     "sigun": "서원구",
+     "total": 491,
+     "edu": 323
+    },
+    {
+     "sigun": "영동군",
+     "total": 52,
+     "edu": 33
+    },
+    {
+     "sigun": "옥천군",
+     "total": 44,
+     "edu": 28
+    },
+    {
+     "sigun": "음성군",
+     "total": 112,
+     "edu": 65
+    },
+    {
+     "sigun": "제천시",
+     "total": 245,
+     "edu": 166
+    },
+    {
+     "sigun": "증평군",
+     "total": 69,
+     "edu": 45
+    },
+    {
+     "sigun": "진천군",
+     "total": 145,
+     "edu": 94
+    },
+    {
+     "sigun": "청원구",
+     "total": 414,
+     "edu": 257
+    },
+    {
+     "sigun": "청주시",
+     "total": 5,
+     "edu": 5
+    },
+    {
+     "sigun": "충주시",
+     "total": 487,
+     "edu": 322
+    },
+    {
+     "sigun": "흥덕구",
+     "total": 803,
+     "edu": 496
+    }
+   ]
+  },
+  {
+   "code": "N10",
+   "name": "충남",
+   "fullName": "충청남도",
+   "total": 4514,
+   "received": 4514,
+   "complete": true,
+   "unassigned": 0,
+   "regions": [
+    {
+     "sigun": "계룡시",
+     "total": 117,
+     "edu": 81
+    },
+    {
+     "sigun": "공주시",
+     "total": 133,
+     "edu": 89
+    },
+    {
+     "sigun": "금산군",
+     "total": 45,
+     "edu": 29
+    },
+    {
+     "sigun": "논산시",
+     "total": 168,
+     "edu": 92
+    },
+    {
+     "sigun": "당진시",
+     "total": 322,
+     "edu": 202
+    },
+    {
+     "sigun": "보령시",
+     "total": 172,
+     "edu": 113
+    },
+    {
+     "sigun": "부여군",
+     "total": 50,
+     "edu": 30
+    },
+    {
+     "sigun": "서산시",
+     "total": 359,
+     "edu": 217
+    },
+    {
+     "sigun": "서천군",
+     "total": 56,
+     "edu": 30
+    },
+    {
+     "sigun": "아산시",
+     "total": 749,
+     "edu": 508
+    },
+    {
+     "sigun": "연기군",
+     "total": 120,
+     "edu": 65
+    },
+    {
+     "sigun": "예산군",
+     "total": 103,
+     "edu": 65
+    },
+    {
+     "sigun": "천안시",
+     "total": 1851,
+     "edu": 1227
+    },
+    {
+     "sigun": "청양군",
+     "total": 14,
+     "edu": 8
+    },
+    {
+     "sigun": "태안군",
+     "total": 53,
+     "edu": 32
+    },
+    {
+     "sigun": "홍성군",
+     "total": 202,
+     "edu": 126
+    }
+   ]
+  },
+  {
+   "code": "P10",
+   "name": "전북",
+   "fullName": "전북특별자치도",
+   "total": 4691,
+   "received": 4691,
+   "complete": true,
+   "unassigned": 0,
+   "regions": [
+    {
+     "sigun": "고창군",
+     "total": 73,
+     "edu": 54
+    },
+    {
+     "sigun": "군산시",
+     "total": 645,
+     "edu": 400
+    },
+    {
+     "sigun": "김제시",
+     "total": 104,
+     "edu": 61
+    },
+    {
+     "sigun": "남원시",
+     "total": 129,
+     "edu": 74
+    },
+    {
+     "sigun": "무주군",
+     "total": 27,
+     "edu": 20
+    },
+    {
+     "sigun": "부안군",
+     "total": 55,
+     "edu": 37
+    },
+    {
+     "sigun": "순창군",
+     "total": 25,
+     "edu": 17
+    },
+    {
+     "sigun": "완주군",
+     "total": 205,
+     "edu": 146
+    },
+    {
+     "sigun": "익산시",
+     "total": 622,
+     "edu": 428
+    },
+    {
+     "sigun": "임실군",
+     "total": 19,
+     "edu": 9
+    },
+    {
+     "sigun": "장수군",
+     "total": 22,
+     "edu": 16
+    },
+    {
+     "sigun": "전주시",
+     "total": 2521,
+     "edu": 1670
+    },
+    {
+     "sigun": "정읍시",
+     "total": 228,
+     "edu": 128
+    },
+    {
+     "sigun": "진안군",
+     "total": 16,
+     "edu": 12
+    }
+   ]
+  },
+  {
+   "code": "Q10",
+   "name": "전남",
+   "fullName": "전라남도",
+   "total": 3473,
+   "received": 3473,
+   "complete": true,
+   "unassigned": 0,
+   "regions": [
+    {
+     "sigun": "강진군",
+     "total": 35,
+     "edu": 22
+    },
+    {
+     "sigun": "고흥군",
+     "total": 47,
+     "edu": 32
+    },
+    {
+     "sigun": "곡성군",
+     "total": 22,
+     "edu": 18
+    },
+    {
+     "sigun": "광양시",
+     "total": 320,
+     "edu": 217
+    },
+    {
+     "sigun": "구례군",
+     "total": 23,
+     "edu": 17
+    },
+    {
+     "sigun": "나주시",
+     "total": 290,
+     "edu": 198
+    },
+    {
+     "sigun": "담양군",
+     "total": 26,
+     "edu": 19
+    },
+    {
+     "sigun": "목포시",
+     "total": 508,
+     "edu": 337
+    },
+    {
+     "sigun": "무안군",
+     "total": 352,
+     "edu": 249
+    },
+    {
+     "sigun": "보성군",
+     "total": 36,
+     "edu": 25
+    },
+    {
+     "sigun": "순천시",
+     "total": 713,
+     "edu": 478
+    },
+    {
+     "sigun": "신안군",
+     "total": 4,
+     "edu": 2
+    },
+    {
+     "sigun": "여수시",
+     "total": 634,
+     "edu": 422
+    },
+    {
+     "sigun": "영광군",
+     "total": 87,
+     "edu": 59
+    },
+    {
+     "sigun": "영암군",
+     "total": 55,
+     "edu": 37
+    },
+    {
+     "sigun": "완도군",
+     "total": 45,
+     "edu": 32
+    },
+    {
+     "sigun": "장성군",
+     "total": 47,
+     "edu": 34
+    },
+    {
+     "sigun": "장흥군",
+     "total": 30,
+     "edu": 23
+    },
+    {
+     "sigun": "진도군",
+     "total": 30,
+     "edu": 22
+    },
+    {
+     "sigun": "함평군",
+     "total": 15,
+     "edu": 9
+    },
+    {
+     "sigun": "해남군",
+     "total": 76,
+     "edu": 53
+    },
+    {
+     "sigun": "화순군",
+     "total": 78,
+     "edu": 53
+    }
+   ]
+  },
+  {
+   "code": "R10",
+   "name": "경북",
+   "fullName": "경상북도",
+   "total": 5752,
+   "received": 5752,
+   "complete": true,
+   "unassigned": 1,
+   "regions": [
+    {
+     "sigun": "경산시",
+     "total": 670,
+     "edu": 438
+    },
+    {
+     "sigun": "경주시",
+     "total": 548,
+     "edu": 393
+    },
+    {
+     "sigun": "고령군",
+     "total": 30,
+     "edu": 22
+    },
+    {
+     "sigun": "구미시",
+     "total": 1280,
+     "edu": 890
+    },
+    {
+     "sigun": "군위군",
+     "total": 17,
+     "edu": 8
+    },
+    {
+     "sigun": "김천시",
+     "total": 261,
+     "edu": 172
+    },
+    {
+     "sigun": "문경시",
+     "total": 93,
+     "edu": 62
+    },
+    {
+     "sigun": "봉화군",
+     "total": 19,
+     "edu": 9
+    },
+    {
+     "sigun": "상주시",
+     "total": 177,
+     "edu": 117
+    },
+    {
+     "sigun": "성주군",
+     "total": 36,
+     "edu": 28
+    },
+    {
+     "sigun": "안동시",
+     "total": 367,
+     "edu": 240
+    },
+    {
+     "sigun": "영덕군",
+     "total": 28,
+     "edu": 17
+    },
+    {
+     "sigun": "영양군",
+     "total": 14,
+     "edu": 10
+    },
+    {
+     "sigun": "영주시",
+     "total": 230,
+     "edu": 156
+    },
+    {
+     "sigun": "영천시",
+     "total": 141,
+     "edu": 83
+    },
+    {
+     "sigun": "예천군",
+     "total": 119,
+     "edu": 76
+    },
+    {
+     "sigun": "울릉군",
+     "total": 4,
+     "edu": 1
+    },
+    {
+     "sigun": "울진군",
+     "total": 75,
+     "edu": 50
+    },
+    {
+     "sigun": "의성군",
+     "total": 27,
+     "edu": 15
+    },
+    {
+     "sigun": "청도군",
+     "total": 38,
+     "edu": 27
+    },
+    {
+     "sigun": "청송군",
+     "total": 10,
+     "edu": 7
+    },
+    {
+     "sigun": "칠곡군",
+     "total": 215,
+     "edu": 149
+    },
+    {
+     "sigun": "포항시",
+     "total": 1352,
+     "edu": 914
+    }
+   ]
+  },
+  {
+   "code": "S10",
+   "name": "경남",
+   "fullName": "경상남도",
+   "total": 8737,
+   "received": 8737,
+   "complete": true,
+   "unassigned": 1,
+   "regions": [
+    {
+     "sigun": "거제시",
+     "total": 567,
+     "edu": 368
+    },
+    {
+     "sigun": "거창군",
+     "total": 128,
+     "edu": 76
+    },
+    {
+     "sigun": "고성군",
+     "total": 77,
+     "edu": 58
+    },
+    {
+     "sigun": "김해시",
+     "total": 1602,
+     "edu": 1113
+    },
+    {
+     "sigun": "남해군",
+     "total": 45,
+     "edu": 31
+    },
+    {
+     "sigun": "밀양시",
+     "total": 203,
+     "edu": 136
+    },
+    {
+     "sigun": "사천시",
+     "total": 252,
+     "edu": 164
+    },
+    {
+     "sigun": "산청군",
+     "total": 27,
+     "edu": 17
+    },
+    {
+     "sigun": "양산시",
+     "total": 1016,
+     "edu": 701
+    },
+    {
+     "sigun": "의령군",
+     "total": 23,
+     "edu": 17
+    },
+    {
+     "sigun": "진주시",
+     "total": 1215,
+     "edu": 803
+    },
+    {
+     "sigun": "창녕군",
+     "total": 83,
+     "edu": 65
+    },
+    {
+     "sigun": "창원시",
+     "total": 2992,
+     "edu": 2046
+    },
+    {
+     "sigun": "창원시(폐지)",
+     "total": 2,
+     "edu": 2
+    },
+    {
+     "sigun": "통영시",
+     "total": 266,
+     "edu": 173
+    },
+    {
+     "sigun": "하동군",
+     "total": 42,
+     "edu": 27
+    },
+    {
+     "sigun": "함안군",
+     "total": 103,
+     "edu": 69
+    },
+    {
+     "sigun": "함양군",
+     "total": 57,
+     "edu": 38
+    },
+    {
+     "sigun": "합천군",
+     "total": 36,
+     "edu": 24
+    }
+   ]
+  },
+  {
+   "code": "T10",
+   "name": "제주",
+   "fullName": "제주특별자치도",
+   "total": 1767,
+   "received": 1767,
+   "complete": true,
+   "unassigned": 0,
+   "regions": [
+    {
+     "sigun": "서귀포시",
+     "total": 456,
+     "edu": 302
+    },
+    {
+     "sigun": "제주시",
+     "total": 1311,
+     "edu": 894
+    }
+   ]
+  }
+ ],
+ "centers": "시도·시군구 중심 좌표는 저장소에 넣지 않음 — 서버 첫 실행 때 data/region-centers.json 으로 자동 생성"
+}

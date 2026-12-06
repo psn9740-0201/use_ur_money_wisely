@@ -1,0 +1,239 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>학원 Bee · 똑똑하게 알아보고 비교하는 우리 동네 학원비</title>
+  <link rel="icon" type="image/png" href="img/logo-bee.png" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <a class="skip-link" id="skipLink" href="#resultList">학원 목록으로 건너뛰기</a>
+  <!-- ① 상단 네비게이션 -->
+  <header class="nav">
+    <a class="logo" href="#" data-view="explore" aria-label="학원 Bee 홈">
+      <img class="logo-img" src="img/logo-bee.png" alt="" width="40" height="40" />
+      <span class="logo-words">
+        <span class="logo-text">학원 Bee</span>
+        <span class="logo-sub">똑똑하게 알아보고 비교하는 우리 동네 학원비</span>
+      </span>
+    </a>
+
+    <nav class="nav-links" aria-label="주요 메뉴">
+      <button type="button" class="nav-link active" data-view="explore">학원 탐색</button>
+      <button type="button" class="nav-link" data-view="compare">교습비 비교 <span class="nav-count" id="navCompareCount" hidden>0</span></button>
+      <button type="button" class="nav-link" data-view="favorites">관심 학원 <span class="nav-count" id="navFavCount" hidden>0</span></button>
+      <button type="button" class="nav-link" data-view="mypage">마이페이지</button>
+    </nav>
+
+    <div class="nav-right">
+      <button type="button" id="planBtn" class="btn btn-ghost" title="AI 수강 플랜">
+        <span class="ai-badge">AI</span><span class="hide-sm">수강 플랜</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <!-- ② 왼쪽: 네이버 지도 + 검색 필터 -->
+    <section class="map-area" aria-label="지도">
+      <div id="map"></div>
+      <div id="mapError" class="map-error" role="alert" hidden></div>
+
+      <div class="map-overlay">
+        <div class="usearch" id="usearch">
+          <form id="searchForm" class="search-card" role="search" autocomplete="off">
+            <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            <input id="searchInput" type="text" placeholder="지역이나 학원 이름을 검색하세요" aria-label="지역이나 학원 이름 검색"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="searchPanel" />
+            <span class="search-current" id="searchCurrent" aria-hidden="true"></span>
+            <span class="search-hint" aria-hidden="true">동네·학원 검색</span>
+            <button type="button" class="search-clear" id="searchClear" aria-label="검색어 지우기" hidden>✕</button>
+          </form>
+          <div id="searchPanel" class="search-panel" role="listbox" aria-label="검색 결과" hidden></div>
+        </div>
+
+        <div class="filter-bar" role="toolbar" aria-label="검색 필터">
+          <div class="pop-wrap">
+            <button type="button" class="fchip" data-pop="subject" id="subjectChip"></button>
+            <div class="popover" id="pop-subject" hidden>
+              <div class="pop-title">교습과목</div>
+              <div class="chips" id="subjectChips"></div>
+              <p class="pop-note">예체능 학원은 지금 연결한 공공데이터 범위(공부 학원)에 들어 있지 않아요.</p>
+            </div>
+          </div>
+          <div class="pop-wrap">
+            <button type="button" class="fchip" data-pop="grade" id="gradeChip"></button>
+            <div class="popover" id="pop-grade" hidden>
+              <div class="pop-title">대상 학년</div>
+              <div class="chips" id="gradeChips"></div>
+            </div>
+          </div>
+          <div class="pop-wrap">
+            <button type="button" class="fchip" data-pop="fee" id="feeChip"></button>
+            <div class="popover pop-wide" id="pop-fee" hidden>
+              <div class="pop-title">월 교습비 범위 <output id="feeOut" class="pop-value"></output></div>
+              <label class="range-row"><span>최소</span>
+                <input type="range" id="feeMinRange" min="0" max="100" step="5" value="0" aria-label="최소 교습비 (만 원)" /></label>
+              <label class="range-row"><span>최대</span>
+                <input type="range" id="budgetRange" min="10" max="110" step="5" value="110" aria-label="최대 교습비 (만 원)" /></label>
+              <div class="range-scale"><span>0</span><span>50만</span><span>100만</span><span>제한없음</span></div>
+            </div>
+          </div>
+          <div class="pop-wrap">
+            <button type="button" class="fchip" data-pop="radius" id="radiusChip"></button>
+            <div class="popover pop-wide" id="pop-radius" hidden>
+              <div class="pop-title">검색 범위 <span class="pop-value"><b id="radiusCount">0</b>곳 지도 표시</span></div>
+              <div class="segmented two" id="scopeSeg" role="radiogroup" aria-label="검색 범위">
+                <button type="button" role="radio" data-scope="area">선택한 지역 전체</button>
+                <button type="button" role="radio" data-scope="radius">기준 위치 반경</button>
+              </div>
+              <div class="pop-title sub">반경 거리 <small class="muted">(반경 검색일 때 적용)</small></div>
+              <div class="segmented" id="radiusSeg" role="radiogroup" aria-label="반경 거리">
+                <button type="button" role="radio" data-value="0.5">500m</button>
+                <button type="button" role="radio" data-value="1">1km</button>
+                <button type="button" role="radio" data-value="2" class="active" aria-checked="true">2km</button>
+                <button type="button" role="radio" data-value="3">3km</button>
+                <button type="button" role="radio" data-value="5">5km</button>
+              </div>
+            </div>
+          </div>
+          <div class="pop-wrap">
+            <button type="button" class="fchip icon-only" data-pop="more" id="moreChip" aria-label="필터 더보기">
+              <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="5" cy="12" r="1.8" fill="currentColor"/><circle cx="12" cy="12" r="1.8" fill="currentColor"/><circle cx="19" cy="12" r="1.8" fill="currentColor"/></svg>
+            </button>
+            <div class="popover pop-wide pop-right" id="pop-more" hidden>
+              <div class="pop-title">학원 유형</div>
+              <div class="chips" id="typeChips"></div>
+              <label class="toggle">
+                <input type="checkbox" id="noLocToggle" checked />
+                <span>위치 정보 없는 학원도 목록에 보기 <small class="muted">(지도·반경 제외)</small></span>
+              </label>
+              <button type="button" id="resetBtn" class="link-btn">필터 초기화</button>
+            </div>
+          </div>
+        </div>
+
+        <p id="searchMsg" class="search-msg" role="status"></p>
+      </div>
+
+      <div class="marker-note" id="markerNote" role="status" aria-live="polite"></div>
+
+      <!-- 비교함 -->
+      <div class="compare-tray" id="compareTray" hidden>
+        <div class="tray-items" id="trayItems"></div>
+        <button type="button" class="btn btn-dark" id="trayOpen">비교하기</button>
+      </div>
+    </section>
+
+    <!-- ③ 오른쪽: 상세 정보 + ④ 하단 가로형 카드 -->
+    <aside class="side" aria-label="학원 정보">
+      <!-- 크기 조절 핸들 (데스크톱): 왼쪽 가장자리 = 너비, 왼쪽 아래 모서리 = 너비·높이. 더블클릭하면 원래 크기 -->
+      <div class="rs-handle rs-x" data-resize="panel-x" role="separator" aria-orientation="vertical" tabindex="0"
+        aria-label="교습비 패널 너비 조절 (드래그 또는 ←→ 키, 더블클릭하면 원래 크기)" title="드래그해서 패널 너비 조절 · 더블클릭: 원래 크기"></div>
+      <div class="rs-handle rs-corner" data-resize="panel-xy" role="separator" tabindex="0"
+        aria-label="교습비 패널 크기 조절 (드래그 또는 화살표 키, 더블클릭하면 원래 크기)" title="드래그해서 패널 크기 조절 · 더블클릭: 원래 크기"></div>
+      <section id="detail" class="detail" aria-live="polite"></section>
+
+      <section class="strip" aria-label="주변 학원 교습비">
+        <!-- 처음 방문 안내: '알겠어요'를 누르면 다시 보이지 않음 (이 브라우저에만 기억) -->
+        <div class="welcome" id="welcomeCard" role="note" aria-labelledby="welcomeTitle" hidden>
+          <p class="welcome-title" id="welcomeTitle">처음 오셨나요? 이렇게 써 보세요</p>
+          <ol class="welcome-steps" id="welcomeSteps"></ol>
+          <p class="welcome-note" id="welcomeNote"></p>
+          <button type="button" class="btn btn-dark welcome-close" id="welcomeClose">알겠어요</button>
+        </div>
+        <div class="coverage" id="coverageBar" hidden>
+          <p id="feeCoverage" class="coverage-text" role="status"></p>
+          <label class="switch">
+            <input type="checkbox" id="onlyFeeToggle" autocomplete="off" />
+            <span class="switch-ui" aria-hidden="true"></span>
+            <span>교습비 확인 가능한 곳만 보기</span>
+          </label>
+        </div>
+        <div class="strip-head">
+          <div class="strip-title">
+            <span id="stripTitle">주변 학원 교습비</span>
+            <span class="strip-count"><b id="resultCount">0</b>곳</span>
+            <span id="avgInfo" class="strip-avg"></span>
+          </div>
+          <div class="strip-tools">
+            <button type="button" class="icon-btn sm" id="dataInfoBtn" title="데이터 출처" aria-label="데이터 출처" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="16" height="16"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M12 11v5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="12" cy="8" r="1.1" fill="currentColor"/></svg>
+            </button>
+            <label class="sort">
+              <span class="sr-only">정렬</span>
+              <select id="sortSelect">
+                <option value="monthly">교습비 낮은 순</option>
+                <option value="monthlyDesc">교습비 높은 순</option>
+                <option value="distance">거리순</option>
+              </select>
+            </label>
+            <div class="strip-nav hide-sm">
+              <button type="button" class="icon-btn sm" data-scroll="-1" aria-label="이전 카드">‹</button>
+              <button type="button" class="icon-btn sm" data-scroll="1" aria-label="다음 카드">›</button>
+            </div>
+          </div>
+        </div>
+        <div id="dataStatus" class="data-status" role="status" aria-live="polite"></div>
+        <ul id="resultList" class="cards" tabindex="-1" aria-label="학원 목록"></ul>
+        <div id="emptyState" class="empty" tabindex="-1" hidden></div>
+        <p class="source-note" id="sourceNote"></p>
+      </section>
+
+      <!-- AI 수강 플랜 (패널 위에 겹쳐 열림) -->
+      <section id="planPanel" class="overlay-panel" hidden role="dialog" aria-label="AI 수강 플랜">
+        <div class="overlay-top">
+          <div class="overlay-title"><span class="ai-badge">AI</span> 수강 플랜</div>
+          <button type="button" id="planClose" class="icon-btn" aria-label="닫기">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div class="plan-form">
+          <p class="plan-desc">현재 필터와 반경 안의 학원(교습비 확인된 곳)으로 예산에 맞는 조합을 추천해 드려요.</p>
+          <p class="plan-ref" id="planRef">AI가 만든 참고용 추천이에요. 등록 전에 교습비·시간표를 학원에 꼭 확인해 주세요.</p>
+          <label for="noteInput" class="sr-only">추가 요청사항</label>
+          <textarea id="noteInput" rows="2" maxlength="200" placeholder="추가 요청사항 (선택) 예: 소수정예 선호, 집에서 가까운 곳"></textarea>
+          <div class="note-meta"><span id="planQuota" class="plan-quota" aria-live="polite"></span><span id="noteCount" class="note-count">0/200</span></div>
+          <button type="button" id="planRun" class="btn btn-dark btn-block"><span class="btn-label">플랜 만들기</span></button>
+        </div>
+        <div id="planBody" class="plan-body"></div>
+      </section>
+
+      <!-- 마이페이지 -->
+      <section id="myPanel" class="overlay-panel" hidden role="dialog" aria-label="마이페이지">
+        <div class="overlay-top">
+          <div class="overlay-title">마이페이지</div>
+          <button type="button" class="icon-btn" data-close="myPanel" aria-label="닫기">
+            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          </button>
+        </div>
+        <div id="myBody" class="plan-body"></div>
+      </section>
+    </aside>
+  </main>
+
+  <!-- ⑤ 교습비 비교 -->
+  <div class="modal" id="compareModal" hidden role="dialog" aria-modal="true" aria-labelledby="compareTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div class="modal-title-row">
+          <h2 id="compareTitle" class="modal-title">학원별 교습비 비교</h2>
+          <button type="button" class="link-btn cmp-clear-all" id="cmpClearAll" hidden>전체 비우기</button>
+        </div>
+        <button type="button" class="icon-btn" data-close="compareModal" aria-label="닫기">
+          <svg viewBox="0 0 24 24" width="18" height="18"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </div>
+      <div id="compareBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/illustrations.js"></script>
+  <script src="js/display.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
