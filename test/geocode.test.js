@@ -217,3 +217,20 @@ test("정확 일치가 없으면 인접 건물을 approx로 채택, 정확 일�
   const r2 = await g2.geocode("서울특별시 강남구 역삼로 519");
   assert.deepEqual([r2.status, r2.approx, r2.lng], ["ok", undefined, 127.2]);
 });
+
+test("인증 실패(401) 뒤에는 대기 중이던 주소도 NAVER를 부르지 않고 바로 실패 (Vercel에서 329건 연속 401 사례)", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "geo-auth-"));
+  let t = Date.parse("2026-12-07T00:00:00Z"), calls = 0;
+  const g = createGeocoder({ clientId: "TEST_ID_0000", clientSecret: "TEST_SECRET_0000", cachePath: path.join(dir, "c.json"), minIntervalMs: 0, now: () => t,
+    fetchImpl: async () => { calls++; return new Response("{}", { status: 401 }); } });
+  const addrs = Array.from({ length: 20 }, (_, i) => `경기도 고양시 일산동구 강석로 ${i + 1}`);
+  const results = await Promise.allSettled(addrs.map((a) => g.geocode(a)));
+  assert.ok(results.every((r) => r.status === "rejected" && r.reason.auth));
+  // 첫 401이 오기 전에 이미 보낸 동시 요청까지만 나가고, 나머지 대기 주소는 부르지 않음
+  assert.ok(calls <= 5, `호출 ${calls}건`);
+  assert.equal(g.usedToday(), calls);  // 하루 상한도 그만큼만 씀
+  const before = calls;
+  t += 11 * 60_000;                    // 10분 지나면 다시 시도
+  await assert.rejects(g.geocode(addrs[0]));
+  assert.equal(calls, before + 1);
+});
