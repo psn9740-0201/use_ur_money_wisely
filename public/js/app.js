@@ -7,6 +7,7 @@
   const LS_FAV = "hb.favorites.v1";
   const LS_CMP = "hb.compare.v1";
   const LS_FAVTIP = "hb.favtip.v1"; // 처음 찜 안내를 본 적 있음 (한 번만 보여 주기)
+  const LS_LAST_AREA = "hb.lastArea.v1"; // 마지막으로 본 지역 { atpt, sigun } — 위치 좌표는 저장하지 않음
 
   // 교습과목별 마커 색 (일러스트 색과 맞춤)
   const SUBJECT_COLOR = {
@@ -1354,7 +1355,10 @@
     return null;
   }
 
+  let areaSeq = 0; // 지역을 바꿀 때마다 증가 — 늦게 끝난 자동 위치 찾기가 사용자가 고른 지역을 덮어쓰지 않게
   function setArea(region, { center = null, centerLabel = null } = {}) {
+    areaSeq++;
+    store.set(LS_LAST_AREA, { atpt: region.atpt, sigun: region.sigun }); // 다음 방문 때 이 지역부터
     const c = center ?? regionCenter(region.atpt, region.sigun);
     // 시군구를 고르면 지역 전체 검색, 특정 위치(동·현 위치)를 고르면 그 위치 기준 반경 검색
     state.scope = center ? "radius" : "area";
@@ -1374,6 +1378,7 @@
     loadAcademies(state.region);
   }
 
+  let catalogReady = Promise.resolve();
   async function loadCatalog() {
     try {
       const res = await fetch("/api/regions");
@@ -1438,26 +1443,65 @@
     return true;
   }
 
-  // 현 위치: 위치를 그대로 기준점으로 쓰고, 조회 지역은 가장 가까운 시군구 중심으로 고른다 (거리 제한 없음)
-  function useMyLocation() {
+  // 현 위치 → 지역: 서버(NAVER Reverse Geocoding)가 위치가 속한 시군구를 알려 준다.
+  // 서버가 답하지 못하면(키·한도·네트워크) 예전처럼 가장 가까운 시군구 중심으로 대신 고른다 (경계 근처는 틀릴 수 있음)
+  async function regionAt(here) {
+    try {
+      const q = `lat=${here.lat.toFixed(3)}&lng=${here.lng.toFixed(3)}`; // 약 100m 단위로만 보냄
+      const res = await Display.timeoutFetch(`/api/locate?${q}`, { timeoutMs: Display.TIMEOUTS.locate });
+      const b = await res.json();
+      if (res.ok && b.atpt && b.sigun) return { atpt: b.atpt, sigun: b.sigun, exact: true };
+      if (b.status === "outside") return { outside: true };
+    } catch { /* 아래 대체 방법 */ }
+    await catalogReady;
+    const nearest = (state.catalog?.offices ?? [])
+      .flatMap((o) => o.regions.filter((r) => r.lat != null).map((r) => ({ atpt: o.code, sigun: r.sigun, d: haversine(here, r) })))
+      .sort((a, b) => a.d - b.d)[0];
+    return nearest ? { atpt: nearest.atpt, sigun: nearest.sigun, exact: false } : null;
+  }
+
+  // 현 위치: 위치를 그대로 기준점(반경 검색)으로 쓰고, 조회 지역은 위치가 속한 시군구
+  // auto: 첫 화면에서 자동 실행 (이미 위치 권한을 허용한 경우만). 실패하면 onFail로 넘기고 오류 문구는 띄우지 않음
+  function useMyLocation({ auto = false, onFail = null } = {}) {
     const msg = $("#searchMsg");
-    if (!navigator.geolocation) { msg.textContent = Display.USER_MSG.geoUnsupported; return; }
-    if (!state.catalog) { msg.textContent = "지역 목록을 불러오지 못해 현재 위치의 지역을 찾을 수 없어요. 지역 이름으로 검색해 주세요."; return; }
-    msg.textContent = Display.USER_MSG.geoNotice; // 브라우저 권한 창이 뜨기 전에 쓰임새 안내
+    const fail = (text) => { if (!auto || !onFail) msg.textContent = text; else msg.textContent = ""; onFail?.(); };
+    if (!navigator.geolocation) return fail(Display.USER_MSG.geoUnsupported);
+    const seq = areaSeq;
+    msg.textContent = auto ? Display.USER_MSG.geoAuto : Display.USER_MSG.geoNotice; // 권한 창이 뜨기 전에 쓰임새 안내
     navigator.geolocation.getCurrentPosition(
-      (pos) => {
+      async (pos) => {
         const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
-        const nearest = state.catalog.offices
-          .flatMap((o) => o.regions.filter((r) => r.lat != null).map((r) => ({ atpt: o.code, sigun: r.sigun, d: haversine(here, r) })))
-          .sort((a, b) => a.d - b.d)[0];
-        if (!nearest) { msg.textContent = "가까운 지역을 찾지 못했어요. 지역 이름으로 검색해 주세요."; return; }
+        const r = await regionAt(here);
+        if (auto && seq !== areaSeq) return; // 기다리는 사이 사용자가 다른 지역을 골랐으면 그대로 둠
+        if (!r || r.outside) return fail(r?.outside ? Display.USER_MSG.geoOutside : "가까운 지역을 찾지 못했어요. 지역 이름으로 검색해 주세요.");
         if (state.view !== "explore") go("explore");
-        setArea(nearest, { center: here, centerLabel: "현 위치" });
-        msg.textContent = `현 위치에서 가장 가까운 시군구 중심 기준으로 '${areaLabel()}' 데이터를 보여 드려요. 경계 근처라면 지역을 직접 검색해 주세요.`;
+        setArea(r, { center: here, centerLabel: "현 위치" });
+        msg.textContent = r.exact
+          ? `현 위치가 있는 '${areaLabel()}' 학원을 보여 드려요.`
+          : `현 위치에서 가장 가까운 시군구 중심 기준으로 '${areaLabel()}' 데이터를 보여 드려요. 경계 근처라면 지역을 직접 검색해 주세요.`;
       },
-      () => { msg.textContent = Display.USER_MSG.geoDenied; },
-      { timeout: 8000 }
+      () => { if (auto && seq !== areaSeq) return; fail(Display.USER_MSG.geoDenied); },
+      { timeout: 8000, maximumAge: 10 * 60_000 }
     );
+  }
+
+  // 첫 화면 지역: ① 위치 권한을 이미 허용했으면 현 위치 ② 아니면(또는 실패) 마지막으로 본 지역 ③ 그것도 없으면 기본 지역(고양시)
+  // 처음 온 사람에게는 권한 창을 바로 띄우지 않는다 (안내 카드의 '내 위치로 보기'를 눌러야 물어봄)
+  async function startArea() {
+    const seq = areaSeq;
+    const fallback = async () => {
+      await catalogReady;
+      if (seq !== areaSeq) return; // 그사이 사용자가 지역을 골랐으면 그대로
+      const saved = store.get(LS_LAST_AREA, null);
+      const valid = saved && state.catalog?.offices.some((o) => o.code === saved.atpt && o.regions.some((r) => r.sigun === saved.sigun));
+      const isDefault = saved && saved.atpt === DEFAULT_REGION.atpt && saved.sigun === DEFAULT_REGION.sigun;
+      if (valid && !isDefault) setArea(saved);
+      else loadAcademies(state.region); // 기본 지역 (마두동 기준)
+    };
+    let granted = false;
+    try { granted = Boolean(navigator.geolocation) && (await navigator.permissions?.query({ name: "geolocation" }))?.state === "granted"; } catch { /* 권한 확인을 지원하지 않는 브라우저 */ }
+    if (granted) useMyLocation({ auto: true, onFail: fallback });
+    else fallback();
   }
 
   buildChips("#subjectChips", SUBJECTS, state.subjects);
@@ -2014,10 +2058,10 @@
     }
   });
 
-  // 마이페이지: 최근 검색 기록만, 또는 이 브라우저에 저장한 정보 전체(관심·비교함·최근 검색·화면 크기) 지우기
+  // 마이페이지: 최근 검색 기록만, 또는 이 브라우저에 저장한 정보 전체(관심·비교함·최근 검색·마지막 지역·화면 크기) 지우기
   function clearStored(which) {
     const K = Display.STORAGE_KEYS;
-    if (which === "all" && !confirm("관심 학원, 비교함, 최근 검색, 화면 크기 설정을 모두 지울까요?")) return;
+    if (which === "all" && !confirm("관심 학원, 비교함, 최근 검색, 마지막으로 본 지역, 화면 크기 설정을 모두 지울까요?")) return;
     try {
       if (which === "recent") localStorage.removeItem(K.recent);
       else Object.values(K).forEach((k) => localStorage.removeItem(k));
@@ -2400,6 +2444,7 @@
   $("#welcomeSteps").innerHTML = Display.WELCOME_STEPS.map(([t, d]) => `<li><b>${esc(t)}</b> <span class="welcome-desc">${esc(d)}</span></li>`).join("");
   $("#welcomeNote").textContent = Display.WELCOME_NOTE;
   $("#welcomeCard").hidden = Boolean(store.get(LS_WELCOME, false));
+  $("#welcomeLocate").addEventListener("click", () => useMyLocation());
   $("#welcomeClose").addEventListener("click", () => {
     $("#welcomeCard").hidden = true;
     store.set(LS_WELCOME, true);
@@ -2410,9 +2455,9 @@
   setNavActive(state.view);
   $("#sortSelect").value = state.sort;
   $("#onlyFeeToggle").checked = state.onlyFee;
-  loadCatalog();                 // 전국 시도·시군구 목록 (선택 상자·검색용)
+  catalogReady = loadCatalog();  // 전국 시도·시군구 목록 (선택 상자·검색용)
   loadDongs();                   // 전국 동 목록 (지역 검색용, 약 70KB)
-  loadAcademies(state.region);   // 기본 지역만 조회 (전국을 한 번에 불러오지 않음)
+  startArea();                   // 첫 지역 하나만 조회 (현 위치 → 마지막 지역 → 기본 지역, 전국을 한 번에 불러오지 않음)
   loadNaverMap()
     .then(() => { drawRadius(true); renderMarkers(currentList); renderMarkerNote(); })
     .catch((err) => showMapError(err?.message ?? err));

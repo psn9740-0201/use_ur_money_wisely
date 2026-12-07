@@ -1051,6 +1051,8 @@ body { word-break: keep-all; overflow-wrap: break-word; }
 .welcome-steps b { color: var(--primary, #5B6CFF); }
 .welcome-note { margin: 0 0 10px; font-size: 13px; color: var(--text-sub); line-height: 1.5; }
 .welcome-close { height: 40px; padding: 0 18px; font-size: 15px; }
+.welcome-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.welcome-locate { height: 40px; padding: 0 16px; font-size: 15px; border: 1.5px solid var(--primary, #5B6CFF); color: var(--primary, #5B6CFF); background: #fff; border-radius: 10px; font-weight: 700; }
 @media (max-width: 860px) { .welcome { margin: 12px 16px 10px; } }
 
 /* ── 기록 저장 안내·관심 학원 옮기기 (2026-12-06) ── */
@@ -1083,5 +1085,6 @@ li.storage-line { grid-column: 1 / -1; list-style: none; }
   .welcome-steps li { counter-increment: step; }
   .welcome-steps li::before { content: counter(step) ". "; color: var(--primary, #5B6CFF); font-weight: 700; }
   .welcome-desc, .welcome-note { display: none; }
-  .welcome-close { height: 34px; padding: 0 14px; font-size: 14px; }
+  .welcome-close, .welcome-locate { height: 34px; padding: 0 14px; font-size: 14px; }
+  .welcome-actions { gap: 6px; }
 }

@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import { loadRegion, findCachedAcademy, PublicApiError } from "./lib/publicData.js";
 import { createGeocoder, createGeocodeJobs } from "./lib/geocode.js";
 import { createRegionCenters } from "./lib/regionCenters.js";
+import { matchRegion } from "./lib/locate.js";
 import { createPlanRoutes, jsonErrorHandler, PLAN_BODY_LIMIT } from "./lib/planRoute.js";
 import { createPlanLimiter, createPlanCache } from "./lib/planGuard.js";
 
@@ -211,6 +212,41 @@ app.get("/api/place", async (req, res) => {
     res.json(v ? { status: "ok", ...v } : { status: geocoder.enabled ? "none" : "disabled" });
   } catch (err) {
     res.status(err?.code === "DAILY_LIMIT" ? 429 : 502).json({ status: "error", error: "위치를 찾지 못했어요. 잠시 후 다시 시도해 주세요." });
+  }
+});
+
+// ── GET /api/locate?lat=&lng= : 현재 위치가 속한 지역 (NAVER Reverse Geocoding, 첫 화면·'현재 위치로 찾기') ──
+// - 위치는 지역을 찾는 데만 쓰고 파일·로그에 남기지 않는다. 좌표는 약 100m 단위로 줄여서 NAVER에 보낸다
+// - 비용 보호: 대한민국 범위 밖은 호출 안 함, 같은 위치는 메모리 캐시, IP별 10분에 LOCATE_PER_10MIN회, 하루 상한은 지오코딩과 함께
+const LOCATE_PER_10MIN = 10;
+const locateHits = new Map(); // ip → 요청 시각 목록 (메모리)
+function locateAllowed(ip, t = Date.now()) {
+  const list = (locateHits.get(ip) ?? []).filter((x) => t - x < 10 * 60_000);
+  if (list.length >= LOCATE_PER_10MIN) { locateHits.set(ip, list); return false; }
+  list.push(t);
+  locateHits.set(ip, list);
+  if (locateHits.size > 5000) locateHits.delete(locateHits.keys().next().value);
+  return true;
+}
+app.get("/api/locate", async (req, res) => {
+  res.set("Cache-Control", "no-store");
+  const lat = Number(req.query.lat), lng = Number(req.query.lng);
+  if (!(lat >= 33 && lat <= 38.7 && lng >= 124.5 && lng <= 132)) {
+    return res.status(400).json({ status: "outside", error: "대한민국 안의 위치만 찾을 수 있어요." });
+  }
+  if (!REGION_CATALOG) return res.status(503).json({ status: "error", error: "지역 목록이 없어 위치의 지역을 찾을 수 없어요." });
+  if (!geocoder.enabled) return res.status(503).json({ status: "disabled", error: "위치로 지역 찾기를 지금 쓸 수 없어요." });
+  if (!locateAllowed(req.ip)) return res.status(429).json({ status: "limited", error: "위치 찾기를 너무 자주 요청했어요. 잠시 후 다시 시도해 주세요." });
+  try {
+    const place = await geocoder.reverseGeocode(lat, lng);
+    const region = place && matchRegion(REGION_CATALOG, place);
+    if (!region) return res.status(404).json({ status: "none", error: "이 위치가 속한 지역을 찾지 못했어요." });
+    const center = await regionCenters.ensureOne(REGION_CATALOG, region.atpt, region.sigun, { enabled: geocoder.enabled }).catch(() => null);
+    res.json({ status: "ok", ...region, dong: place.dong || undefined, center: center ?? undefined });
+  } catch (err) {
+    // 위치 값은 남기지 않고 오류 종류만 기록
+    console.warn("[/api/locate]", err?.code ?? (err?.auth ? "AUTH" : ""), redact(err?.message ?? err));
+    res.status(err?.code === "DAILY_LIMIT" ? 429 : 502).json({ status: "error", error: "위치의 지역을 찾지 못했어요. 지역 이름으로 검색해 주세요." });
   }
 });
 

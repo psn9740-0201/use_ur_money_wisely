@@ -109,6 +109,8 @@
     geoNotice: "현재 위치는 가까운 지역을 찾는 데만 쓰고 저장하지 않아요. 브라우저가 위치 권한을 물으면 허용해 주세요.",
     geoDenied: "위치 권한이 꺼져 있어 지금 기준 위치를 그대로 둘게요. 지역 이름으로 검색하거나, 주소창 왼쪽 아이콘에서 위치 권한을 켜 주세요.",
     geoUnsupported: "이 브라우저에서는 현재 위치를 쓸 수 없어요. 지역 이름으로 검색해 주세요.",
+    geoAuto: "현 위치의 지역을 찾고 있어요…",
+    geoOutside: "현 위치가 대한민국 밖이라 지역을 찾을 수 없어요. 지역 이름으로 검색해 주세요.",
     network: "서버에 연결하지 못했어요. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.",
     data: "학원 정보를 잠시 불러오지 못했어요. 잠시 후 다시 시도해 주세요.",
     map: "지도를 잠시 불러올 수 없어요. 목록에서 학원을 확인해 주세요.",
@@ -122,7 +124,7 @@
     placeRetry: "지도 검색을 하지 못했어요. 인터넷 연결을 확인하고 다시 Enter를 눌러 주세요.",
   };
   // 화면 쪽 제한 시간 (서버는 NEIS 재시도로 최대 약 45초, OpenAI는 최대 120초까지 걸릴 수 있음)
-  const TIMEOUTS = { data: 30_000, plan: 45_000 };
+  const TIMEOUTS = { data: 30_000, plan: 45_000, locate: 10_000 };
   // 제한 시간이 있는 fetch: 시간이 지나면 name이 'TimeoutError'인 오류, 바깥 signal로 취소하면 AbortError
   function timeoutFetch(url, { signal, timeoutMs, fetchImpl, ...opts } = {}) {
     const doFetch = fetchImpl ?? fetch;
@@ -228,7 +230,7 @@
     return t;
   }
   // 브라우저에 저장하는 항목 (마이페이지 '저장한 정보 지우기')
-  const STORAGE_KEYS = { favorites: "hb.favorites.v1", compare: "hb.compare.v1", recent: "hb.recent.v1", layout: "hb.layout.v1", welcome: "hb.welcome.v1", favTip: "hb.favtip.v1" };
+  const STORAGE_KEYS = { favorites: "hb.favorites.v1", compare: "hb.compare.v1", recent: "hb.recent.v1", layout: "hb.layout.v1", welcome: "hb.welcome.v1", favTip: "hb.favtip.v1", lastArea: "hb.lastArea.v1" };
 
   // ── 기록 저장 안내 (2026-12-06 헤드리스 크롬 확인 결과에 맞춤) ──
   // 남음: 다른 탭 갔다 오기·새로고침·탭 닫고 다시 열기·브라우저 종료 후 다시 열기
