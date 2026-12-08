@@ -1201,6 +1201,15 @@
   // ── 공공 API 데이터 로드 (/api/academies) ──
   let loadController = null;
   let loadedKey = null;
+  // 서버리스(반경 근처만 좌표 변환)에서 기준 위치·반경이 바뀌면, 새 범위의 학원 위치를 준비하도록 다시 요청
+  let nearbySent = null; // 마지막으로 서버에 보낸 기준 위치·반경
+  function refreshNearby() {
+    const g = state.data.meta?.geocode;
+    if (!g?.nearby || !(g.deferred > 0) || state.scope !== "radius" || state.data.status === "loading" || state.centerPending) return;
+    const moved = !nearbySent?.lat || haversine(nearbySent, state.center) > 0.5;
+    if (moved || state.radius > (nearbySent.radius ?? 0)) loadAcademies(state.region, { force: true, silent: true });
+  }
+
   async function loadAcademies(region, { force = false, silent = false } = {}) {
     const key = `${region.atpt}:${region.sigun}`;
     updateSearchCurrent();
@@ -1215,6 +1224,11 @@
     }
     try {
       const qs = new URLSearchParams({ atpt: region.atpt, sigun: region.sigun });
+      // 기준 위치(약 100m 단위)·반경: 서버리스 서버가 이 근처 학원 주소만 좌표로 바꾸는 데 씀 (저장하지 않음)
+      if (state.scope === "radius" && !state.centerPending) {
+        qs.set("lat", state.center.lat.toFixed(3)); qs.set("lng", state.center.lng.toFixed(3)); qs.set("radius", String(state.radius));
+        nearbySent = { lat: state.center.lat, lng: state.center.lng, radius: state.radius };
+      } else nearbySent = { lat: null, lng: null, radius: null };
       const res = await Display.timeoutFetch(`/api/academies?${qs}`, { signal: loadController.signal, timeoutMs: Display.TIMEOUTS.data });
       const body = await res.json().catch(() => ({}));
       if (!res.ok && silent) { scheduleGeoPoll(); return; } // 진행 상황 갱신 실패: 보고 있는 목록 유지
@@ -1376,6 +1390,7 @@
     updateSearchCurrent();
     drawRadius(true);
     loadAcademies(state.region);
+    refreshNearby(); // 같은 지역 안에서 기준 위치만 바뀐 경우
   }
 
   let catalogReady = Promise.resolve();
@@ -1454,6 +1469,10 @@
       if (b.status === "outside") return { outside: true };
     } catch { /* 아래 대체 방법 */ }
     await catalogReady;
+    // 시군구 중심 좌표가 대부분(90% 이상) 있을 때만 '가장 가까운 시군구'로 대신 고른다.
+    // 일부만 있으면(서버리스처럼 연 지역만 좌표가 있는 경우) 엉뚱한 지역이 뽑히므로 추측하지 않음
+    const regions = (state.catalog?.offices ?? []).flatMap((o) => o.regions);
+    if (!regions.length || regions.filter((r) => r.lat != null).length / regions.length < 0.9) return null;
     const nearest = (state.catalog?.offices ?? [])
       .flatMap((o) => o.regions.filter((r) => r.lat != null).map((r) => ({ atpt: o.code, sigun: r.sigun, d: haversine(here, r) })))
       .sort((a, b) => a.d - b.d)[0];
@@ -1464,7 +1483,8 @@
   // auto: 첫 화면에서 자동 실행 (이미 위치 권한을 허용한 경우만). 실패하면 onFail로 넘기고 오류 문구는 띄우지 않음
   function useMyLocation({ auto = false, onFail = null } = {}) {
     const msg = $("#searchMsg");
-    const fail = (text) => { if (!auto || !onFail) msg.textContent = text; else msg.textContent = ""; onFail?.(); };
+    // 자동 실행이 실패하면 짧게 알리고 마지막 지역(또는 기본 지역)으로 연다 — 실패한 결과로 마지막 지역을 덮어쓰지 않음
+    const fail = (text) => { msg.textContent = auto ? Display.USER_MSG.geoAutoFail : text; onFail?.(); };
     if (!navigator.geolocation) return fail(Display.USER_MSG.geoUnsupported);
     const seq = areaSeq;
     msg.textContent = auto ? Display.USER_MSG.geoAuto : Display.USER_MSG.geoNotice; // 권한 창이 뜨기 전에 쓰임새 안내
@@ -1473,7 +1493,7 @@
         const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         const r = await regionAt(here);
         if (auto && seq !== areaSeq) return; // 기다리는 사이 사용자가 다른 지역을 골랐으면 그대로 둠
-        if (!r || r.outside) return fail(r?.outside ? Display.USER_MSG.geoOutside : "가까운 지역을 찾지 못했어요. 지역 이름으로 검색해 주세요.");
+        if (!r || r.outside) return fail(r?.outside ? Display.USER_MSG.geoOutside : Display.USER_MSG.geoNoRegion);
         if (state.view !== "explore") go("explore");
         setArea(r, { center: here, centerLabel: "현 위치" });
         msg.textContent = r.exact
@@ -1535,6 +1555,7 @@
     state.scope = b.dataset.scope;
     render();
     drawRadius(true);
+    refreshNearby();
   });
   $("#radiusSeg").addEventListener("click", (e) => {
     const b = e.target.closest("button");
@@ -1543,6 +1564,7 @@
     setRadius(+b.dataset.value);
     render();
     drawRadius(true);
+    refreshNearby();
   });
 
   $("#sortSelect").addEventListener("change", (e) => {

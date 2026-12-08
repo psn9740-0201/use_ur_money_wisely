@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { createGeocoder } from "../lib/geocode.js";
+import { createGeocoder, pickNearbyAddresses } from "../lib/geocode.js";
 import { matchRegion, sidoShort } from "../lib/locate.js";
 
 const catalog = JSON.parse(fs.readFileSync(new URL("../data/regions.json", import.meta.url), "utf8"));
@@ -65,7 +65,8 @@ test("Reverse Geocoding: 좌표는 약 100m 단위로 보내고, 같은 위치�
   assert.equal(api.calls[0].coords, "126.778,37.652");         // 경도,위도 · 소수 셋째 자리
   await g.reverseGeocode(37.65229, 126.77791);                  // 같은 100m 칸
   assert.equal(api.calls.length, 1);
-  assert.equal(g.usedToday(), 1);                               // 하루 상한은 지오코딩과 함께 셈
+  assert.equal(g.usedTodayReverse(), 1);                        // 현 위치 몫으로 셈
+  assert.equal(g.usedToday(), 0);                               // 주소 변환 몫은 그대로
 });
 
 test("Reverse Geocoding 결과는 캐시 파일에 쓰지 않음", async () => {
@@ -124,4 +125,57 @@ test("화면: 권한을 이미 허용한 경우만 자동, 처음 온 사람은 
   assert.match(app, /lat=\$\{here\.lat\.toFixed\(3\)\}&lng=\$\{here\.lng\.toFixed\(3\)\}/);
   assert.match(app, /\$\("#welcomeLocate"\)\.addEventListener\("click", \(\) => useMyLocation\(\)\)/);
   assert.match(root("public/index.html"), /id="welcomeLocate"[^>]*>📍 내 위치로 보기</);
+});
+
+test("하루 몫 분리: 주소 변환이 상한을 다 써도 현 위치 찾기는 동작, 현 위치도 자기 상한에서 멈춤", async () => {
+  const api = fakeReverse((u) => (u.pathname.includes("reverse") ? revBody("서울특별시", "양천구")
+    : { status: "OK", addresses: [{ roadAddress: "서울특별시 양천구 목동동로 1", x: "126.87", y: "37.52" }] }));
+  const g = make(api, { dailyLimit: 1, reverseDailyLimit: 2 });
+  await g.geocode("서울특별시 양천구 목동동로 1");
+  await assert.rejects(g.geocode("서울특별시 양천구 목동동로 3"), (e) => e.code === "DAILY_LIMIT"); // 주소 몫 소진
+  assert.ok(await g.reverseGeocode(37.52, 126.87));             // 현 위치는 됨
+  await g.reverseGeocode(37.53, 126.88);
+  await assert.rejects(g.reverseGeocode(37.54, 126.89), (e) => e.code === "DAILY_LIMIT"); // 자기 상한(2)
+  assert.equal(api.calls.filter((c) => c.path.includes("reverse")).length, 2);
+});
+
+// 서버리스: 반경 근처만 좌표 변환
+const ac = (id, roadAddress, lat = null, lng = null, fee = false) => ({ id, roadAddress, lat, lng, feeItems: fee ? [{ fee: 100000 }] : [] });
+test("반경 근처만: 같은 도로·가까운 번지의 좌표로 위치를 어림해 반경+1km 안만, 가까운 순", () => {
+  const center = { lat: 37.6523, lng: 126.7778 };
+  const list = [
+    ac(1, "경기도 고양시 일산동구 중앙로 1200", 37.6530, 126.7780),        // 좌표 있음(마두 근처)
+    ac(2, "경기도 고양시 일산동구 중앙로 1202"),                           // → 1200번 위치로 어림: 가까움
+    ac(3, "경기도 고양시 덕양구 화중로 100", 37.6350, 126.8320),            // 좌표 있음(약 5km)
+    ac(4, "경기도 고양시 덕양구 화중로 104"),                              // → 멀어서 제외
+    ac(5, "경기도 고양시 일산서구 모르는로 5", null, null, true),           // 어림 불가 + 교습비 공개 → 뒤에 포함
+    ac(6, "경기도 고양시 일산서구 모르는로 7"),                             // 어림 불가 + 교습비 없음 → 제외
+    ac(7, "경기도 고양시 일산동구 중앙로 1202 3층"),                        // 같은 건물 → 한 번만
+  ];
+  const r = pickNearbyAddresses(list, { center, radiusKm: 2 });
+  assert.deepEqual(r.todo, ["경기도 고양시 일산동구 중앙로 1202", "경기도 고양시 일산서구 모르는로 5"]);
+  assert.equal(r.deferred, 2);
+  // 반경을 넓히면 먼 곳도 포함
+  assert.ok(pickNearbyAddresses(list, { center, radiusKm: 5 }).todo.includes("경기도 고양시 덕양구 화중로 104"));
+  // 기준 위치가 없으면(지역 전체) 교습비 공개 학원만, 최대 개수 지킴
+  assert.deepEqual(pickNearbyAddresses(list, {}).todo, ["경기도 고양시 일산서구 모르는로 5"]);
+  assert.equal(pickNearbyAddresses(list, { center, radiusKm: 5, max: 1 }).todo.length, 1);
+  // 이미 변환한(캐시) 주소는 고르지 않음
+  assert.deepEqual(pickNearbyAddresses(list, { center, radiusKm: 2, needsLookup: (k) => !k.includes("1202") }).todo, ["경기도 고양시 일산서구 모르는로 5"]);
+});
+
+test("서버: 서버리스에서는 반경 근처만 변환하고, 현 위치 하루 상한을 따로 둠", () => {
+  const s = root("server.js");
+  assert.match(s, /const GEOCODE_NEARBY = SERVERLESS \|\| process\.env\.GEOCODE_SCOPE === "nearby"/);
+  assert.match(s, /nearby = pickNearbyAddresses\(academies, \{ center, radiusKm,/);
+  assert.match(s, /geoJobs\.start\(regionKey, nearby\.todo\)/);
+  assert.match(s, /reverseDailyLimit: Number\(process\.env\.LOCATE_DAILY_LIMIT\) > 0 \? Number\(process\.env\.LOCATE_DAILY_LIMIT\) : 300/);
+});
+
+test("화면: 시군구 좌표가 대부분 없으면 '가장 가까운 시군구'로 추측하지 않음, 자동 실패는 안내, 기준 위치를 서버에 보냄", () => {
+  const app = root("public/js/app.js");
+  assert.match(app, /regions\.filter\(\(r\) => r\.lat != null\)\.length \/ regions\.length < 0\.9\) return null/);
+  assert.match(app, /msg\.textContent = auto \? Display\.USER_MSG\.geoAutoFail : text/);
+  assert.match(app, /qs\.set\("lat", state\.center\.lat\.toFixed\(3\)\)/);
+  assert.match(app, /function refreshNearby\(\)/);
 });

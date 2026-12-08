@@ -6,7 +6,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { loadRegion, findCachedAcademy, PublicApiError } from "./lib/publicData.js";
-import { createGeocoder, createGeocodeJobs } from "./lib/geocode.js";
+import { createGeocoder, createGeocodeJobs, pickNearbyAddresses, addressKey } from "./lib/geocode.js";
 import { createRegionCenters } from "./lib/regionCenters.js";
 import { matchRegion } from "./lib/locate.js";
 import { createPlanRoutes, jsonErrorHandler, PLAN_BODY_LIMIT } from "./lib/planRoute.js";
@@ -71,7 +71,11 @@ const geocoder = createGeocoder({
   cachePath: path.join(RUNTIME_DIR, "geocode-cache.json"),
   // 하루 호출 상한. 서버리스는 캐시가 오래가지 않아 같은 주소를 다시 부를 수 있으므로 기본값을 낮게 둔다
   dailyLimit: Number(process.env.GEOCODE_DAILY_LIMIT) > 0 ? Number(process.env.GEOCODE_DAILY_LIMIT) : SERVERLESS ? 500 : 5000,
+  // 현 위치 찾기(Reverse Geocoding) 하루 상한 — 주소 변환과 따로 셈
+  reverseDailyLimit: Number(process.env.LOCATE_DAILY_LIMIT) > 0 ? Number(process.env.LOCATE_DAILY_LIMIT) : 300,
 });
+// 서버리스는 캐시가 오래가지 않아, 지역 전체가 아니라 기준 위치 반경 근처 주소만 변환한다 (GEOCODE_SCOPE=nearby로 로컬에서도 가능)
+const GEOCODE_NEARBY = SERVERLESS || process.env.GEOCODE_SCOPE === "nearby";
 const geoJobs = createGeocodeJobs(geocoder);
 
 // ── 시도·시군구 중심 좌표 (지도 이동용) ──
@@ -89,13 +93,17 @@ function applyGeocode(academies) {
     return c ? { ...a, lat: c.lat, lng: c.lng, locSource: "NAVER Geocoding" } : a;
   });
 }
-function geocodeSummary(regionKey, academies) {
+function geocodeSummary(regionKey, academies, nearby = null) {
   const noLoc = academies.filter((a) => a.lat == null);
+  const waiting = noLoc.filter((a) => a.roadAddress && geocoder.needsLookup(a.roadAddress));
+  const picked = nearby ? new Set(nearby.todo) : null;
+  const pending = picked ? waiting.filter((a) => picked.has(addressKey(a.roadAddress))).length : waiting.length;
   return {
     enabled: geocoder.enabled,
     job: geoJobs.status(regionKey),                       // 진행 중인 지역 작업 (없으면 null)
     fromCache: academies.filter((a) => a.locSource === "NAVER Geocoding").length,
-    pending: noLoc.filter((a) => a.roadAddress && geocoder.needsLookup(a.roadAddress)).length,  // 아직 변환하지 않은 학원
+    pending,                                              // 지금 변환 중이거나 곧 변환할 학원
+    ...(nearby ? { nearby: true, deferred: waiting.length - pending } : {}), // 반경 밖이라 그쪽을 볼 때 변환할 학원
     failed: noLoc.filter((a) => a.roadAddress && !geocoder.needsLookup(a.roadAddress)).length,  // 변환 실패(불일치·미발견)로 위치 없음
     noAddress: noLoc.filter((a) => !a.roadAddress).length,
     usedToday: geocoder.usedToday(),
@@ -155,7 +163,17 @@ app.get("/api/academies", async (req, res) => {
     const regionKey = `${atpt}:${sigun}`;
     const academies = applyGeocode(r.academies);
     // 아직 좌표가 없는 학원 주소만 백그라운드 변환 (이미 진행 중이면 새로 시작하지 않음)
-    geoJobs.start(regionKey, academies.filter((a) => a.lat == null && a.roadAddress).map((a) => a.roadAddress));
+    let nearby = null;
+    if (GEOCODE_NEARBY) {
+      // 기준 위치(화면이 보내는 lat·lng·radius, 약 100m 단위) 반경 근처만. 없으면 교습비 공개 학원만
+      const lat = Number(req.query.lat), lng = Number(req.query.lng), radius = Number(req.query.radius);
+      const center = Number.isFinite(lat) && Number.isFinite(lng) && lat >= 33 && lat <= 38.7 && lng >= 124.5 && lng <= 132 ? { lat, lng } : null;
+      const radiusKm = radius > 0 && radius <= 10 ? radius : null;
+      nearby = pickNearbyAddresses(academies, { center, radiusKm, needsLookup: (a) => geocoder.needsLookup(a) });
+      geoJobs.start(regionKey, nearby.todo);
+    } else {
+      geoJobs.start(regionKey, academies.filter((a) => a.lat == null && a.roadAddress).map((a) => a.roadAddress));
+    }
     res.set("Cache-Control", "no-store");
     res.json({
       status: r.academies.length ? "ok" : "no_data",
@@ -176,7 +194,7 @@ app.get("/api/academies", async (req, res) => {
       withLocation: academies.filter((a) => a.lat != null).length,
       withGgLocation: r.sources.withLocation,                       // 경기데이터드림 좌표
       auxError: r.auxError ?? undefined, // 보조 API 실패 시: NEIS 데이터는 정상, 위치 정보만 없음
-      geocode: geocodeSummary(regionKey, academies),
+      geocode: geocodeSummary(regionKey, academies, nearby),
       academies,
     });
   } catch (err) {
