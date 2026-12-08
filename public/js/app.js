@@ -1481,32 +1481,42 @@
 
   // 현 위치: 위치를 그대로 기준점(반경 검색)으로 쓰고, 조회 지역은 위치가 속한 시군구
   // auto: 첫 화면에서 자동 실행 (이미 위치 권한을 허용한 경우만). 실패하면 onFail로 넘기고 오류 문구는 띄우지 않음
-  function useMyLocation({ auto = false, onFail = null } = {}) {
+  // auto: 첫 화면에서 자동 실행. 실패해도 지금 보이는 지역을 그대로 두고 짧게만 알림
+  // ask: 권한을 처음 묻는 경우 — 권한 창이 뜨기 전에 위치를 어디에 쓰는지 먼저 안내
+  function useMyLocation({ auto = false, onFail = null, ask = false } = {}) {
     const msg = $("#searchMsg");
-    // 자동 실행이 실패하면 짧게 알리고 마지막 지역(또는 기본 지역)으로 연다 — 실패한 결과로 마지막 지역을 덮어쓰지 않음
-    const fail = (text) => { msg.textContent = auto ? Display.USER_MSG.geoAutoFail : text; onFail?.(); };
+    // 자동 실행이 실패하면 짧게 알리고 보이는 지역(마지막 지역 또는 기본 지역)을 유지 — 실패한 결과로 마지막 지역을 덮어쓰지 않음
+    const fail = (text) => { msg.textContent = text; onFail?.(); };
     if (!navigator.geolocation) return fail(Display.USER_MSG.geoUnsupported);
     const seq = areaSeq;
-    msg.textContent = auto ? Display.USER_MSG.geoAuto : Display.USER_MSG.geoNotice; // 권한 창이 뜨기 전에 쓰임새 안내
+    msg.textContent = auto && !ask ? Display.USER_MSG.geoAuto : Display.USER_MSG.geoNotice;
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         const here = { lat: pos.coords.latitude, lng: pos.coords.longitude };
+        if (auto) msg.textContent = Display.USER_MSG.geoAuto;
         const r = await regionAt(here);
-        if (auto && seq !== areaSeq) return; // 기다리는 사이 사용자가 다른 지역을 골랐으면 그대로 둠
-        if (!r || r.outside) return fail(r?.outside ? Display.USER_MSG.geoOutside : Display.USER_MSG.geoNoRegion);
+        if (auto && seq !== areaSeq) { msg.textContent = ""; return; } // 기다리는 사이 사용자가 다른 지역을 골랐으면 그대로 둠
+        if (!r || r.outside) return fail(r?.outside ? Display.USER_MSG.geoOutside : auto ? Display.USER_MSG.geoAutoFail : Display.USER_MSG.geoNoRegion);
         if (state.view !== "explore") go("explore");
         setArea(r, { center: here, centerLabel: "현 위치" });
         msg.textContent = r.exact
           ? `현 위치가 있는 '${areaLabel()}' 학원을 보여 드려요.`
           : `현 위치에서 가장 가까운 시군구 중심 기준으로 '${areaLabel()}' 데이터를 보여 드려요. 경계 근처라면 지역을 직접 검색해 주세요.`;
       },
-      () => { if (auto && seq !== areaSeq) return; fail(Display.USER_MSG.geoDenied); },
-      { timeout: 8000, maximumAge: 10 * 60_000 }
+      (err) => {
+        if (auto && seq !== areaSeq) { msg.textContent = ""; return; }
+        // 권한 거부 → 권한 안내, 그 밖(시간 초과·위치 못 잡음) → 다시 시도 안내
+        fail(err?.code === 1 ? (auto ? Display.USER_MSG.geoAutoDenied : Display.USER_MSG.geoDenied) : Display.USER_MSG.geoAutoFail);
+      },
+      { timeout: 10_000, maximumAge: 10 * 60_000 }
     );
   }
 
-  // 첫 화면 지역: ① 위치 권한을 이미 허용했으면 현 위치 ② 아니면(또는 실패) 마지막으로 본 지역 ③ 그것도 없으면 기본 지역(고양시)
-  // 처음 온 사람에게는 권한 창을 바로 띄우지 않는다 (안내 카드의 '내 위치로 보기'를 눌러야 물어봄)
+  // 첫 화면 지역: 이용자의 현 위치 기준
+  // ① 위치 권한을 이미 허용했으면 바로 현 위치 지역으로 연다
+  // ② 처음 온 사람(아직 묻지 않음)은 먼저 마지막 지역(없으면 기본 지역)을 보여 주고, 곧바로 위치 권한을 물어 허용하면 현 위치 지역으로 바꾼다
+  //    (권한 창에 답하지 않아도 화면이 비지 않게)
+  // ③ 예전에 거부했으면 다시 묻지 않고 마지막 지역(없으면 기본 지역)
   async function startArea() {
     const seq = areaSeq;
     const fallback = async () => {
@@ -1518,10 +1528,12 @@
       if (valid && !isDefault) setArea(saved);
       else loadAcademies(state.region); // 기본 지역 (마두동 기준)
     };
-    let granted = false;
-    try { granted = Boolean(navigator.geolocation) && (await navigator.permissions?.query({ name: "geolocation" }))?.state === "granted"; } catch { /* 권한 확인을 지원하지 않는 브라우저 */ }
-    if (granted) useMyLocation({ auto: true, onFail: fallback });
-    else fallback();
+    let perm = "prompt";
+    try { perm = (await navigator.permissions?.query({ name: "geolocation" }))?.state ?? "prompt"; } catch { /* 권한 확인을 지원하지 않는 브라우저: 물어봄 */ }
+    if (!navigator.geolocation || perm === "denied") return fallback();
+    if (perm === "granted") return useMyLocation({ auto: true, onFail: fallback });
+    await fallback();                             // 먼저 보여 주고
+    useMyLocation({ auto: true, ask: true });     // 위치 권한을 물음 (허용하면 현 위치 지역으로)
   }
 
   buildChips("#subjectChips", SUBJECTS, state.subjects);

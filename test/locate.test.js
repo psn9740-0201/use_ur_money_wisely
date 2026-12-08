@@ -113,15 +113,15 @@ test("서버 /api/locate: 국내 범위 검사·IP별 횟수 제한·위치를 �
   for (const line of route.split("\n").filter((l) => /console\./.test(l))) assert.doesNotMatch(line, /\blat\b|\blng\b|req\.query/);
 });
 
-test("화면: 권한을 이미 허용한 경우만 자동, 처음 온 사람은 버튼으로, 마지막 지역은 이름만 저장", () => {
+test("화면: 처음 열 때 이용자의 현 위치 기준 — 허용했으면 바로, 처음이면 먼저 보여 주고 권한을 물음, 거부했으면 다시 묻지 않음", () => {
   const app = root("public/js/app.js");
-  const start = app.slice(app.indexOf("async function startArea()"), app.indexOf("async function startArea()") + 1400);
+  const start = app.slice(app.indexOf("async function startArea()"), app.indexOf("async function startArea()") + 1600);
   assert.match(start, /navigator\.permissions\?\.query\(\{ name: "geolocation" \}\)/);
-  assert.match(start, /=== "granted"/);
-  assert.match(start, /useMyLocation\(\{ auto: true, onFail: fallback \}\)/);
-  assert.doesNotMatch(start, /getCurrentPosition/);              // 시작할 때 권한 창을 직접 띄우지 않음
+  assert.match(start, /perm === "denied"\) return fallback\(\)/);                          // 거부: 다시 묻지 않음
+  assert.match(start, /perm === "granted"\) return useMyLocation\(\{ auto: true, onFail: fallback \}\)/);
+  assert.match(start, /await fallback\(\);\s+\/\/ 먼저 보여 주고\s+useMyLocation\(\{ auto: true, ask: true \}\)/); // 처음: 화면 먼저, 그다음 권한
   assert.match(app, /store\.set\(LS_LAST_AREA, \{ atpt: region\.atpt, sigun: region\.sigun \}\)/); // 좌표 저장 안 함
-  assert.match(app, /if \(auto && seq !== areaSeq\) return;/);    // 늦게 온 결과가 사용자가 고른 지역을 덮지 않음
+  assert.match(app, /if \(auto && seq !== areaSeq\) \{ msg\.textContent = ""; return; \}/); // 늦게 온 결과가 사용자가 고른 지역을 덮지 않음
   assert.match(app, /lat=\$\{here\.lat\.toFixed\(3\)\}&lng=\$\{here\.lng\.toFixed\(3\)\}/);
   assert.match(app, /\$\("#welcomeLocate"\)\.addEventListener\("click", \(\) => useMyLocation\(\)\)/);
   assert.match(root("public/index.html"), /id="welcomeLocate"[^>]*>📍 내 위치로 보기</);
@@ -175,7 +175,7 @@ test("서버: 서버리스에서는 반경 근처만 변환하고, 현 위치 �
 test("화면: 시군구 좌표가 대부분 없으면 '가장 가까운 시군구'로 추측하지 않음, 자동 실패는 안내, 기준 위치를 서버에 보냄", () => {
   const app = root("public/js/app.js");
   assert.match(app, /regions\.filter\(\(r\) => r\.lat != null\)\.length \/ regions\.length < 0\.9\) return null/);
-  assert.match(app, /msg\.textContent = auto \? Display\.USER_MSG\.geoAutoFail : text/);
+  assert.match(app, /auto \? Display\.USER_MSG\.geoAutoFail : Display\.USER_MSG\.geoNoRegion/);
   assert.match(app, /qs\.set\("lat", state\.center\.lat\.toFixed\(3\)\)/);
   assert.match(app, /function refreshNearby\(\)/);
 });
